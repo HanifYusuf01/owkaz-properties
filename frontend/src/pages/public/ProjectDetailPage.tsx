@@ -6,6 +6,8 @@ import { formatPrice } from '../../utils/format';
 import { getImageUrl } from '../../utils/imageUrl';
 import { UnitTypePrices } from '../../components/property/UnitTypePrices';
 import { listedUnitTypes } from '../../utils/projectPricing';
+import { Explore3D } from '../../components/project/Explore3D';
+import { getExplore3D } from '../../features/projects/explore3d';
 
 const STATUS_STYLES: Record<string, string> = {
   ongoing: 'bg-teal/20 text-teal border-teal/30',
@@ -52,6 +54,9 @@ export const ProjectDetailPage = () => {
     );
   }
 
+  const explore3d = getExplore3D(project);
+  const contactAbout = (subject: string, text: string) =>
+    navigate(`/contact?${new URLSearchParams({ subject, message: `${text} ${project.name} (${project.location}, ${project.state}).` })}`);
   const images = project.images?.length ? project.images : [];
   const hasImages = images.length > 0;
 
@@ -154,6 +159,14 @@ export const ProjectDetailPage = () => {
             </button>
           ))}
         </div>
+      )}
+
+      {explore3d && (
+        <Explore3D
+          config={explore3d}
+          onEnquire={() => contactAbout('Project Enquiry', 'Hello, I would like to know more about')}
+          onVisit={() => contactAbout('Site Visit Request', 'Hello, I would like to book a viewing of')}
+        />
       )}
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-8">
@@ -302,13 +315,13 @@ export const ProjectDetailPage = () => {
             </div>
 
             <button
-              onClick={() => navigate('/contact')}
+              onClick={() => contactAbout('Project Enquiry', 'Hello, I would like to know more about')}
               className="mt-5 w-full py-3 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-navy-mid transition-colors"
             >
               Enquire About This Project
             </button>
             <button
-              onClick={() => navigate('/contact')}
+              onClick={() => contactAbout('Site Visit Request', 'Hello, I would like to book a viewing of')}
               className="mt-2 w-full py-3 rounded-xl border border-border text-sm font-semibold text-muted hover:border-navy hover:text-navy transition-colors"
             >
               Schedule a Site Visit

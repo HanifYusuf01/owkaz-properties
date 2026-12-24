@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explore Lujo by Owkaz in 3D</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --navy:#0B2540; --teal:#0E7C6E; --teal-2:#12A08E; --gold:#C8882A; --cream:#F7F3ED; --paper:#fff;
+  --ink:#16222e; --muted:#5b6977; --line:#e3ddd2;
+  --glass:rgba(16,22,30,.58); --glass-line:rgba(255,255,255,.16);
+  --font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --display:Montserrat,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+img{display:block}
+[hidden]{display:none !important}
+:focus-visible{outline:3px solid var(--teal-2);outline-offset:2px;border-radius:10px}
+.wrap{width:min(1080px,100% - 24px);margin-inline:auto}
+
+/* page frame */
+.topbar{background:var(--paper);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:52px}
+.brand{font-family:var(--display);font-weight:700;color:var(--navy);font-size:18px}
+.brand span{color:var(--gold);font-weight:600;font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-left:8px}
+.proto{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:3px 9px}
+.intro{display:none;padding:22px 0 14px}
+.intro .eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
+.intro h1{font-family:var(--display);color:var(--navy);font-size:30px;line-height:1.1;margin:6px 0 0}
+@media (min-width:760px){.intro{display:block}}
+main.wrap{padding-top:10px}
+@media (min-width:760px){main.wrap{padding-top:0}}
+
+/* viewer */
+.stage{--ar:1;--f-time:brightness(1);--f-weather:brightness(1);
+  position:relative;width:100%;height:clamp(500px,calc(100dvh - 150px),680px);border-radius:24px;overflow:hidden;background:#0a1420;color:#fff;
+  box-shadow:0 24px 50px -28px rgba(11,37,64,.6);touch-action:pan-y;user-select:none;-webkit-user-select:none;isolation:isolate}
+@media (min-width:760px){.stage{height:clamp(540px,calc(100dvh - 190px),760px)}}
+.gl{position:absolute;inset:0;z-index:0;display:none;background:#9fc4ec}
+.stage[data-mode=three]{touch-action:none;cursor:grab}
+@media (pointer:coarse){.stage[data-mode=three]{touch-action:pan-y}}
+.stage[data-mode=three]:active{cursor:grabbing}
+.stage[data-mode=three] .gl{display:block}
+.stage[data-mode=three] .imgwrap,.stage[data-mode=three] .tint,.stage[data-mode=three] .rain,.stage[data-mode=three] .hotspots{display:none}
+.imgwrap{position:absolute;inset:0;filter:var(--f-time) var(--f-weather);transition:filter .7s ease}
+.layer{position:absolute;inset:0;opacity:0;overflow:hidden;transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
+.layer.active{opacity:1;transform:none}
+.layer .bg{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;filter:blur(30px) brightness(.7) saturate(1.1);pointer-events:none}
+.layer:not(.contain) .bg{display:none}
+.layer .plane{position:absolute}
+.layer .plane img{width:100%;height:100%;display:block;-webkit-user-drag:none;pointer-events:none}
+.layer.contain .plane{box-shadow:0 0 60px rgba(0,0,0,.35)}
+.layer.enter-zoom{transform:scale(1.2)}
+.layer.leave-zoom{transform:scale(1.55)}
+.layer.enter-slide-r{transform:translateX(6%)}
+.layer.leave-slide-r{transform:translateX(-6%)}
+.layer.enter-slide-l{transform:translateX(-6%)}
+.layer.leave-slide-l{transform:translateX(6%)}
+.tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s ease;z-index:1}
+.tint.w{background:rgba(78,94,114,.34)}
+.stage[data-weather=rainy] .tint.w{opacity:1}
+.rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .6s ease;z-index:2}
+.stage[data-weather=rainy] .rain{opacity:1}
+
+/* time of day looks: strong outdoors, gentle indoors (rooms are lit from inside) */
+.stage[data-scope=ext][data-time=morning]{--f-time:brightness(1.05) saturate(1.06) sepia(.14) hue-rotate(-8deg)}
+.stage[data-scope=ext][data-time=morning] .tint.t{background:linear-gradient(180deg,rgba(255,196,135,.26),rgba(255,226,190,.06) 58%,transparent);opacity:1}
+.stage[data-scope=ext][data-time=evening]{--f-time:brightness(.84) sepia(.42) saturate(1.35) hue-rotate(-14deg) contrast(1.06)}
+.stage[data-scope=ext][data-time=evening] .tint.t{background:linear-gradient(180deg,rgba(255,108,38,.34),rgba(150,58,118,.2) 58%,rgba(32,20,62,.22));opacity:1}
+.stage[data-scope=ext][data-time=night]{--f-time:brightness(.62) saturate(.8) contrast(1.22) hue-rotate(6deg)}
+.stage[data-scope=ext][data-time=night] .tint.t{background:linear-gradient(180deg,rgba(10,26,92,.52),rgba(8,18,58,.3));opacity:1}
+.stage[data-scope=int][data-time=morning]{--f-time:brightness(1.04) saturate(1.04) sepia(.1)}
+.stage[data-scope=int][data-time=evening]{--f-time:brightness(.9) sepia(.3) saturate(1.2) hue-rotate(-8deg)}
+.stage[data-scope=int][data-time=evening] .tint.t{background:linear-gradient(180deg,rgba(255,130,50,.18),rgba(60,30,80,.14));opacity:1}
+.stage[data-scope=int][data-time=night]{--f-time:brightness(.66) saturate(.85) hue-rotate(6deg)}
+.stage[data-scope=int][data-time=night] .tint.t{background:rgba(14,28,80,.34);opacity:1}
+.stage[data-weather=rainy]{--f-weather:saturate(.55) brightness(.84) contrast(.96)}
+
+/* glass chrome */
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--glass-line)}
+.top{position:absolute;z-index:6;top:12px;left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
+.top>*{pointer-events:auto}
+.mark{display:flex;align-items:center;gap:10px;min-width:0;text-shadow:0 1px 12px rgba(0,0,0,.55)}
+.mark svg{flex:0 0 auto;width:28px;height:28px;opacity:.95}
+.mark b{display:block;font-family:var(--display);font-weight:600;font-size:20px;line-height:1.05;letter-spacing:.005em;white-space:nowrap}
+.mark small{display:block;margin-top:3px;font-size:9.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:.85;white-space:nowrap}
+@media (max-width:420px){.mark b{font-size:17px}.mark svg{width:24px;height:24px}}
+.tools{display:flex;gap:2px;border-radius:999px;padding:3px}
+.tool{width:38px;height:38px;border:0;border-radius:50%;background:none;display:grid;place-items:center;color:#fff;transition:background .15s}
+.tool svg{width:19px;height:19px}
+.tool:hover{background:rgba(255,255,255,.14)}
+.tool[aria-expanded=true]{background:#fff;color:var(--navy)}
+.tool[aria-pressed=true]:not([aria-expanded=true]){background:rgba(255,255,255,.2)}
+@media (max-width:420px){.tool{width:34px;height:34px}}
+
+.tags{position:absolute;z-index:5;top:62px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+#model-chip{display:none}
+.stage[data-mode=three] #model-chip{display:inline-flex}
+.modes{position:absolute;z-index:6;top:62px;right:12px;display:flex;gap:2px;padding:3px;border-radius:999px}
+.modes button{border:0;background:none;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:999px;min-height:34px}
+.modes button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.stage[data-scope=int] .modes{display:none}
+.pins{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.pin3{position:absolute;left:0;top:0;width:0;height:0;will-change:transform;transition:opacity .25s}
+.pin3.off{display:none}
+.pin3.occ{opacity:.4}
+.pin3 button{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border:0;background:none;padding:0;display:grid;place-items:center;pointer-events:auto}
+.pin3 .dot{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--teal-2);box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .2s}
+.pin3 .ring{position:absolute;inset:9px;border-radius:50%;border:2px solid rgba(255,255,255,.9);animation:pulse 2.1s ease-out infinite}
+.pin3 button:hover .dot,.pin3 button:focus-visible .dot{transform:scale(1.2)}
+.pin3 .lab{position:absolute;top:calc(100% - 8px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;color:#fff;
+  background:rgba(11,37,64,.82);border-radius:8px;padding:3px 8px;pointer-events:none}
+.loadrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.minibtn{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:600}
+.minibtn:hover{background:rgba(255,255,255,.2)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:999px;padding:5px 10px;color:#fff}
+.chip svg{width:12px;height:12px}
+
+.nav{position:absolute;z-index:5;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid var(--glass-line);background:var(--glass);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.nav:hover{background:rgba(16,22,30,.82)}
+.nav.prev{left:10px}.nav.next{right:10px}
+.nav svg{width:19px;height:19px}
+@media (max-width:520px){.nav{width:34px;height:34px;top:46%}.nav.prev{left:6px}.nav.next{right:6px}}
+
+.bottom{position:absolute;z-index:6;left:10px;right:10px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+.roomrow{display:flex;gap:6px;max-width:100%;overflow-x:auto;padding:2px;scrollbar-width:none}
+.roomrow::-webkit-scrollbar{display:none}
+.room{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;transition:background .15s,color .15s}
+.room svg{width:16px;height:16px}
+.room[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+.bar{display:flex;align-items:center;gap:4px;border-radius:999px;padding:5px;max-width:100%}
+.bar-views{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 14px;border:0;background:none;color:#fff;border-radius:999px;min-width:0}
+.bar-views:hover{background:rgba(255,255,255,.12)}
+.bar-views svg{flex:0 0 auto;width:18px;height:18px}
+.bar-views span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.bar-views .count{font-weight:500;opacity:.7;font-variant-numeric:tabular-nums}
+.bar-btn{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:#fff}
+.bar-btn:hover{background:rgba(255,255,255,.12)}
+.bar-btn svg{width:19px;height:19px}
+.bar .sep{width:1px;height:22px;background:rgba(255,255,255,.2)}
+.next-stop{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 18px;border:0;border-radius:999px;background:#fff;color:var(--navy);font-weight:700;font-size:13.5px;white-space:nowrap;transition:transform .15s}
+.next-stop:hover{transform:translateY(-1px)}
+.next-stop svg{width:17px;height:17px}
+.next-stop span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.bar-views span.count{display:inline}
+@media (max-width:460px){
+  .bar-views #views-label,.bar .sep{display:none}
+  .bar-views{padding:0 10px 0 12px;gap:7px}
+  .bar-views span.count{opacity:.9;font-weight:600}
+  .next-stop{padding:0 14px 0 16px;font-size:13.5px;flex:1;justify-content:space-between}.next-stop span{max-width:170px}
+  .bar{width:100%}
+}
+#view-chip{display:none}
+@media (max-width:460px){#view-chip{display:inline-flex}}
+
+.toast{position:absolute;z-index:5;left:50%;bottom:158px;transform:translateX(-50%);font-size:12.5px;color:#fff;border-radius:999px;padding:8px 14px;pointer-events:none;
+  opacity:0;transition:opacity .4s;white-space:nowrap;max-width:92%}
+.toast.show{opacity:1}
+
+/* popovers */
+.pop{position:absolute;z-index:8;top:60px;right:12px;width:min(310px,100% - 24px);border-radius:20px;padding:14px;color:#fff;background:rgba(14,20,28,.82);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--glass-line);box-shadow:0 20px 40px -20px rgba(0,0,0,.7);animation:rise .2s ease both}
+.pop h4{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.prow{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:12px;background:none;color:#fff;text-align:left;font-weight:600;font-size:14px}
+.prow svg{flex:0 0 auto;width:20px;height:20px}
+.prow:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.prow[aria-pressed=true]{background:#fff;color:var(--navy)}
+.prow:disabled{opacity:.45;cursor:not-allowed}
+.pnote{display:flex;gap:8px;margin:10px 2px 0;font-size:12px;line-height:1.4;color:rgba(255,255,255,.78)}
+.pnote svg{flex:0 0 auto;width:15px;height:15px;margin-top:1px;color:#f0c27a}
+.psub{margin:6px 2px 0;font-size:12.5px;color:rgba(255,255,255,.75)}
+.literow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 2px}
+.literow b{font-size:14px}
+.switch{flex:0 0 auto;width:50px;height:30px;border-radius:999px;border:0;background:rgba(255,255,255,.28);position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .2s}
+.switch[aria-checked=true]{background:var(--teal-2)}
+.switch[aria-checked=true]::after{transform:translateX(20px)}
+@keyframes rise{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* explore sheet */
+.sheet{position:absolute;z-index:9;inset:0;display:flex;flex-direction:column;padding:16px 14px 14px;color:#fff;background:rgba(10,14,20,.9);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:rise .25s ease both}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet-head h3{margin:0;font-family:var(--display);font-weight:600;font-size:21px}
+.x{width:38px;height:38px;border:0;background:rgba(255,255,255,.1);border-radius:50%;display:grid;place-items:center;color:#fff}
+.x svg{width:18px;height:18px}
+.search{display:flex;align-items:center;gap:9px;height:46px;border:1.5px solid rgba(255,255,255,.28);border-radius:14px;padding:0 13px;margin-bottom:10px}
+.search svg{width:17px;height:17px;opacity:.75}
+.search input{flex:1;min-width:0;background:none;border:0;color:#fff;font:inherit;font-size:16px;outline:none}
+.search input::placeholder{color:rgba(255,255,255,.55)}
+.search input::-webkit-search-cancel-button{filter:invert(1);opacity:.7}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:0 0 auto;height:34px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:none;color:#fff;font-size:12.5px;font-weight:600}
+.cat[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+.spaces{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.space{display:flex;align-items:center;gap:13px;width:100%;padding:9px 6px;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:none;color:#fff;text-align:left}
+.space:hover{background:rgba(255,255,255,.06)}
+.space img{flex:0 0 auto;width:64px;height:48px;object-fit:cover;border-radius:9px}
+.space b{display:block;font-family:var(--display);font-weight:600;font-size:15px}
+.space small{display:block;color:rgba(255,255,255,.6);font-size:12px}
+.space svg{margin-left:auto;width:16px;height:16px;opacity:.6}
+.space[aria-current=true]{outline:1.5px solid rgba(255,255,255,.7);border-radius:12px;border-bottom-color:transparent}
+.empty{padding:26px 6px;color:rgba(255,255,255,.65);text-align:center}
+
+/* hotspots */
+.hotspots{position:absolute;inset:0;z-index:4;pointer-events:none}
+.hotspot{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border:0;background:none;padding:0;display:grid;place-items:center;pointer-events:auto;
+  animation:pop .5s .3s both cubic-bezier(.2,.9,.3,1.3)}
+.hotspot .dot{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--teal-2);box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .2s}
+.hotspot .ring{position:absolute;inset:8px;border-radius:50%;border:2px solid rgba(255,255,255,.9);animation:pulse 2.1s ease-out infinite}
+.hotspot:hover .dot,.hotspot:focus-visible .dot{transform:scale(1.2)}
+.hotspot .tip{position:absolute;bottom:calc(100% - 6px);left:50%;transform:translate(-50%,6px);white-space:nowrap;font-size:12px;font-weight:600;color:#fff;background:rgba(11,37,64,.92);
+  border-radius:9px;padding:5px 9px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.hotspot.r .tip{left:auto;right:8px;transform:translate(0,6px)}
+.hotspot.l .tip{left:8px;transform:translate(0,6px)}
+@media (hover:hover){
+  .hotspot:hover .tip,.hotspot:focus-visible .tip{opacity:1;transform:translate(-50%,0)}
+  .hotspot.r:hover .tip,.hotspot.r:focus-visible .tip,.hotspot.l:hover .tip,.hotspot.l:focus-visible .tip{transform:none}
+}
+@media (hover:none){.hotspot .tip{display:none}}
+@keyframes pulse{0%{transform:scale(.7);opacity:.95}100%{transform:scale(1.9);opacity:0}}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* coming soon */
+.soon{position:absolute;inset:0;z-index:7;display:grid;place-items:center;text-align:center;padding:24px;background:linear-gradient(160deg,#0e2c4d,#0a1a2c)}
+.soon svg{width:46px;height:46px;color:var(--gold);margin:0 auto 12px}
+.soon h3{margin:0 0 6px;font-family:var(--display);font-size:22px}
+.soon p{margin:0;color:rgba(255,255,255,.72);max-width:32ch}
+
+/* under the viewer */
+.under{display:grid;gap:12px;padding:16px 0 28px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 13px}
+.fact small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.fact b{font-family:var(--display);font-size:16px;color:var(--teal)}
+.actions{display:grid;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border-radius:14px;padding:12px 18px;font-weight:700;font-size:15px;border:2px solid transparent;transition:transform .15s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn svg{width:19px;height:19px}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:#0a6a5e}
+.btn-ghost{background:#fff;color:var(--navy);border-color:var(--navy)}
+.btn-ghost:hover{background:var(--navy);color:#fff}
+@media (max-width:759px){
+  .actions{position:sticky;bottom:0;z-index:20;margin:0 -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--paper);box-shadow:0 -12px 26px -18px rgba(0,0,0,.4);grid-template-columns:1fr 1fr}
+  .btn{min-height:48px;font-size:13.5px;padding:10px 8px;gap:7px}
+  .btn svg{width:17px;height:17px}
+  .under{padding-bottom:0}
+}
+@media (min-width:760px){.under{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}.actions{grid-template-columns:1fr 1fr}.btn{font-size:14.5px}}
+
+/* dialogs */
+dialog{border:0;border-radius:22px;padding:0;width:min(480px,100% - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.55)}
+dialog::backdrop{background:rgba(11,37,64,.6)}
+@media (max-width:640px){dialog{margin:auto auto 0;width:100%;border-radius:22px 22px 0 0;max-height:92dvh}}
+.dsheet{padding:22px}
+.dsheet h3{margin:0 0 4px;font-family:var(--display);font-size:22px;color:var(--navy)}
+.dsheet p.lead{margin:0 0 16px;color:var(--muted)}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--teal-2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--navy)}
+.opt small{font-weight:500;opacity:.75;font-size:11px}
+.opt:hover{border-color:var(--teal-2)}
+.opt[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.sheet-actions{display:flex;gap:10px;margin-top:16px}
+.sheet-actions .btn{flex:1}
+.fine{margin:12px 0 0;font-size:12px;color:var(--muted);text-align:center}
+.done{text-align:center;padding:10px 0 4px}
+.done svg{width:54px;height:54px;color:var(--teal-2);margin:0 auto 10px}
+.err{color:#b3261e;font-size:12.5px;margin:-6px 0 10px;display:none}
+.err.show{display:block}
+
+body.embed{background:#0a1420}
+body.embed main.wrap{width:100%;max-width:none;margin:0;padding:0}
+body.embed .stage{height:100dvh;border-radius:0;box-shadow:none;max-width:none}
+
+@media (prefers-reduced-motion:reduce){
+  .layer,.imgwrap,.tint,.rain{transition:opacity .2s linear}
+  .layer.enter-zoom,.layer.leave-zoom,.layer.enter-slide-r,.layer.leave-slide-r,.layer.enter-slide-l,.layer.leave-slide-l{transform:none}
+  .hotspot,.hotspot .ring,.pop,.sheet{animation:none}
+}
+</style>
+</head>
+<body class="embed">
+
+
+
+<main class="wrap">
+
+
+  <section class="stage" id="stage" data-scope="ext" data-time="afternoon" data-weather="sunny" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Lujo by Owkaz 3D viewer. Use the arrow keys to change view.">
+    <div class="gl" id="gl"></div>
+    <div class="imgwrap" id="imgwrap"></div>
+    <div class="tint t" aria-hidden="true"></div>
+    <div class="tint w" aria-hidden="true"></div>
+    <canvas class="rain" id="rain" aria-hidden="true"></canvas>
+    <div class="hotspots" id="hotspots"></div>
+    <div class="pins" id="pins" aria-label="Places to move to"></div>
+
+    <div class="top">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="1.5"/><path d="M8 8h2M14 8h2M8 12h2M14 12h2M8 16h2M14 16h2M11 21v-3h2v3"/></svg>
+        <div><b>Lujo by Owkaz</b><small>Jahi District / Abuja</small></div>
+      </div>
+      <div class="tools glass" role="toolbar" aria-label="Viewer settings">
+        <button class="tool" id="tool-time" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Time of day"></button>
+        <button class="tool" id="tool-weather" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Weather"></button>
+        <button class="tool" id="tool-lite" type="button" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-label="Lite mode"></button>
+        <button class="tool" id="tool-info" type="button" aria-haspopup="true" aria-expanded="false" aria-label="About this viewer"></button>
+      </div>
+    </div>
+
+    <div class="tags">
+      <span class="chip glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Artist's impression</span>
+      <span class="chip glass" id="model-chip">Simplified 3D model</span>
+      <span class="chip glass" id="view-chip"></span>
+      <span class="chip glass" id="lite-badge" hidden>Lite mode</span>
+    </div>
+
+ <div class="modes glass" id="modes" role="group" aria-label="Viewer mode">
+      <button type="button" data-mode="three" aria-pressed="true">3D model</button>
+      <button type="button" data-mode="renders" aria-pressed="false">Renders</button>
+    </div>
+
+    <button class="nav prev" id="prev" type="button" aria-label="Previous view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="nav next" id="next" type="button" aria-label="Next view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+
+    <div class="toast glass" id="toast" role="status"></div>
+
+    <div class="bottom">
+      <div class="roomrow" id="rooms" role="group" aria-label="Choose a space"></div>
+      <div class="bar glass">
+        <button class="bar-views" id="open-sheet" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+          <span id="views-label">Front elevation</span><span class="count" id="views-count">1/6</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="bar-btn" id="reset" type="button" aria-label="Back to the start">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        </button>
+        <button class="next-stop" id="next-stop" type="button">
+          <span id="next-label">Street corner</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="pop" id="pop" hidden role="dialog" aria-modal="false"></div>
+
+    <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><h3 id="sheet-title">Explore the property</h3>
+        <button class="x" id="close-sheet" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="space-search" type="search" placeholder="Search spaces" autocomplete="off"></label>
+      <div class="cats" id="cats" role="group" aria-label="Filter by space"></div>
+      <div class="spaces" id="spaces"></div>
+    </div>
+
+    <div class="soon" id="soon" hidden>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+        <h3 id="soon-title">Coming soon</h3>
+        <p>Interior renders for this space are on the way. Ask us for floor plans in the meantime.</p>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+
+
+<input type="file" id="glb-file" accept=".glb,.gltf,model/gltf-binary" hidden>
+<script src="model.js?v=8b680bc5"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- images (built by src/build.py) ---------- */
+const IMG = {"ext_aerial":{"w":960,"h":960,"fb":208730,"lb":51788,"full":"img/full/ext_aerial.jpg?v=b5b6b653","lite":"img/lite/ext_aerial.jpg?v=0abf6936"},"ext_balcony_day":{"w":816,"h":960,"fb":98558,"lb":28334,"full":"img/full/ext_balcony_day.jpg?v=855960fc","lite":"img/lite/ext_balcony_day.jpg?v=c059a67b"},"ext_balcony_lit":{"w":816,"h":960,"fb":99067,"lb":28565,"full":"img/full/ext_balcony_lit.jpg?v=425a18b4","lite":"img/lite/ext_balcony_lit.jpg?v=afce9534"},"ext_entrance_day":{"w":983,"h":1080,"fb":154651,"lb":34687,"full":"img/full/ext_entrance_day.jpg?v=c07fe432","lite":"img/lite/ext_entrance_day.jpg?v=8c14d6b8"},"ext_entrance_lit":{"w":986,"h":1080,"fb":156358,"lb":35308,"full":"img/full/ext_entrance_lit.jpg?v=86f35231","lite":"img/lite/ext_entrance_lit.jpg?v=c232cdc4"},"ext_front_day":{"w":1050,"h":1050,"fb":193224,"lb":42357,"full":"img/full/ext_front_day.jpg?v=aaa5c294","lite":"img/lite/ext_front_day.jpg?v=147b2ced"},"ext_front_lit":{"w":1050,"h":1050,"fb":194027,"lb":42737,"full":"img/full/ext_front_lit.jpg?v=431e6f44","lite":"img/lite/ext_front_lit.jpg?v=a5359229"},"ext_parking":{"w":960,"h":960,"fb":117513,"lb":33077,"full":"img/full/ext_parking.jpg?v=0bb05071","lite":"img/lite/ext_parking.jpg?v=83c8e716"},"ext_street":{"w":1050,"h":1050,"fb":189917,"lb":42818,"full":"img/full/ext_street.jpg?v=f06d8f69","lite":"img/lite/ext_street.jpg?v=f02c96f0"},"int_bedroom_dark":{"w":800,"h":599,"fb":45703,"lb":16335,"full":"img/full/int_bedroom_dark.jpg?v=f0b7ba48","lite":"img/lite/int_bedroom_dark.jpg?v=25a955f6"},"int_bedroom_warm":{"w":1100,"h":859,"fb":108963,"lb":23839,"full":"img/full/int_bedroom_warm.jpg?v=ff0aece9","lite":"img/lite/int_bedroom_warm.jpg?v=39109520"},"int_dining":{"w":800,"h":598,"fb":46854,"lb":17484,"full":"img/full/int_dining.jpg?v=1f6dd728","lite":"img/lite/int_dining.jpg?v=0a5028e2"},"int_kitchen":{"w":650,"h":720,"fb":54259,"lb":25847,"full":"img/full/int_kitchen.jpg?v=b5bbca0f","lite":"img/lite/int_kitchen.jpg?v=3d15c296"},"int_living_day":{"w":1100,"h":858,"fb":114784,"lb":23226,"full":"img/full/int_living_day.jpg?v=f2f80908","lite":"img/lite/int_living_day.jpg?v=cae91aae"},"int_living_evening":{"w":1100,"h":858,"fb":118520,"lb":24685,"full":"img/full/int_living_evening.jpg?v=8bf91ab0","lite":"img/lite/int_living_evening.jpg?v=5f73136f"},"int_living_green":{"w":1100,"h":847,"fb":80688,"lb":20803,"full":"img/full/int_living_green.jpg?v=74e8d91f","lite":"img/lite/int_living_green.jpg?v=6144097b"},"int_living_night":{"w":1100,"h":847,"fb":110063,"lb":23563,"full":"img/full/int_living_night.jpg?v=3771bc3d","lite":"img/lite/int_living_night.jpg?v=085e7a4d"}};
+
+/* Set to false to show "Coming soon" for the interior spaces instead of the interior renders. */
+const INTERIORS_READY = true;
+
+const EMBED = true;
+const NOTE = 'Preview: final version will use real renders for each setting.';
+
+/* ---------- content ---------- */
+const ROOMS = {
+  exterior: { label: 'Exterior', icon: 'building', scope: 'ext', items: [
+    { id: 'front', label: 'Front', title: 'Front elevation', day: 'ext_front_day', lit: 'ext_front_lit', hot: [
+      { to: 'balcony', x: 82, y: 27 }, { to: 'street', x: 86, y: 73 }, { to: 'aerial', x: 50, y: 7 }, { to: 'entrance', x: 55, y: 79 } ] },
+    { id: 'street', label: 'Street corner', title: 'Street corner', day: 'ext_street', lit: 'ext_street', hot: [
+      { to: 'front', x: 22, y: 50 }, { to: 'balcony', x: 60, y: 22 }, { to: 'aerial', x: 90, y: 9 }, { to: 'entrance', x: 11, y: 86 } ] },
+    { id: 'balcony', label: 'Balcony close-up', title: 'Balcony close-up', day: 'ext_balcony_day', lit: 'ext_balcony_lit', hot: [
+      { to: 'front', x: 40, y: 88 }, { to: 'aerial', x: 82, y: 8 }, { to: 'entrance', x: 18, y: 62 } ] },
+    { id: 'entrance', label: 'Entrance', title: 'Entrance and drive', day: 'ext_entrance_day', lit: 'ext_entrance_lit', hot: [
+      { to: 'balcony', x: 52, y: 36 }, { to: 'parking', x: 50, y: 90 }, { to: 'street', x: 88, y: 70 } ] },
+    { id: 'parking', label: 'Parking', title: 'Covered parking', day: 'ext_parking', lit: 'ext_parking', hot: [
+      { to: 'entrance', x: 12, y: 86 }, { to: 'aerial', x: 85, y: 10 }, { to: 'front', x: 66, y: 60 } ] },
+    { id: 'aerial', label: 'Aerial', title: 'Aerial view', day: 'ext_aerial', lit: 'ext_aerial', hot: [
+      { to: 'front', x: 38, y: 38 }, { to: 'street', x: 82, y: 72 }, { to: 'parking', x: 15, y: 40 } ] }
+  ] },
+  living: { label: 'Living room', icon: 'sofa', scope: 'int', items: [
+    { id: 'l1', label: 'Daylight', title: 'Living room, daylight', day: 'int_living_day' },
+    { id: 'l2', label: 'Evening', title: 'Living room, evening', day: 'int_living_evening' },
+    { id: 'l3', label: 'Dark-wood finish', title: 'Living room, dark-wood finish', day: 'int_living_night' },
+    { id: 'l4', label: 'Dining and TV wall', title: 'Dining area and TV wall', day: 'int_dining' },
+    { id: 'l5', label: 'Lounge', title: 'Lounge', day: 'int_living_green' }
+  ] },
+  kitchen: { label: 'Kitchen', icon: 'kitchen', scope: 'int', items: [
+    { id: 'k1', label: 'Kitchen and dining', title: 'Kitchen and dining', day: 'int_kitchen' },
+    { id: 'k2', label: 'Open-plan, cream', title: 'Open-plan kitchen, cream finish', day: 'int_living_day' },
+    { id: 'k3', label: 'Open-plan, dark wood', title: 'Open-plan kitchen, dark-wood finish', day: 'int_living_night' }
+  ] },
+  bedroom: { label: 'Master bedroom', icon: 'bed', scope: 'int', items: [
+    { id: 'b1', label: 'Warm evening', title: 'Master bedroom, evening', day: 'int_bedroom_warm' },
+    { id: 'b2', label: 'Wardrobe and TV wall', title: 'Master bedroom, wardrobe and TV wall', day: 'int_bedroom_dark' }
+  ] }
+};
+const roomUsable = k => k === 'exterior' || (INTERIORS_READY && ROOMS[k].items.length > 0);
+
+const TIMES = [
+  { id: 'morning', label: 'Morning', icon: 'sunrise' },
+  { id: 'afternoon', label: 'Afternoon', icon: 'sun' },
+  { id: 'evening', label: 'Evening', icon: 'sunset' },
+  { id: 'night', label: 'Night', icon: 'moon' }
+];
+const WEATHERS = [
+  { id: 'sunny', label: 'Sunny', icon: 'sun' },
+  { id: 'rainy', label: 'Rainy', icon: 'rain' }
+];
+
+const ICONS = {
+  building: '<path d="M4 21V5l8-2v18"/><path d="M12 9l8 2v10"/><path d="M8 8h1M8 12h1M8 16h1M16 15h1M16 18h1"/>',
+  sofa: '<path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/>',
+  kitchen: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3"/><path d="M7 11v10"/><path d="M17 3c-2 2-3 5-3 8h3v10"/>',
+  bed: '<path d="M3 18V7"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  sunrise: '<path d="M12 3v3M4.9 7.9l1.4 1.4M19.1 7.9l-1.4 1.4M2 17h20"/><path d="M7 17a5 5 0 0 1 10 0"/><path d="M9 21h6"/>',
+  sunset: '<path d="M12 9V6M4.9 11.9l1.4 1.4M19.1 11.9l-1.4 1.4M2 19h20"/><path d="M7 19a5 5 0 0 1 10 0"/><path d="M10 6l2 2 2-2"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  rain: '<path d="M7 15a4.5 4.5 0 0 1 .6-9A6 6 0 0 1 19 8a3.5 3.5 0 0 1-1 7z"/><path d="M8 18v3M12 18v3M16 18v3"/>',
+  cloudsun: '<path d="M8 3v1.5M3.5 5.5l1.1 1.1M12.5 5.5l-1.1 1.1M2 10h1.5"/><path d="M5.5 11a3 3 0 0 1 5.6-1.5"/><path d="M8 20a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17.5 20z"/>',
+  lite: '<path d="M5 20v-3M10 20v-7M15 20v-11M20 20V5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>'
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- state ---------- */
+const state = { room: 'exterior', idx: 0, time: 'afternoon', weather: 'sunny', lite: false, pop: null, slow: false, mode: 'three' };
+let gl = null;                       /* the 3D viewer, created on first use */
+const is3D = () => state.room === 'exterior' && state.mode === 'three' && !!gl;
+
+const $ = (s, r = document) => r.querySelector(s);
+const stage = $('#stage'), imgwrap = $('#imgwrap'), hs = $('#hotspots'), pop = $('#pop'), sheet = $('#sheet');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const room = () => ROOMS[state.room];
+const items = () => room().items;
+
+/* the tour runs through every space in order, indoors after outdoors */
+const TOUR = [];
+Object.keys(ROOMS).forEach(k => { if (roomUsable(k)) ROOMS[k].items.forEach((_, i) => TOUR.push({ room: k, idx: i })); });
+const tourPos = () => TOUR.findIndex(t => t.room === state.room && t.idx === state.idx);
+const nextStop = () => TOUR[(tourPos() + 1) % TOUR.length];
+function stopLabel(t) {
+  if (t.room !== state.room) return { living: 'Enter living room', kitchen: 'Kitchen', bedroom: 'Master bedroom', exterior: 'Back outside' }[t.room];
+  return ROOMS[t.room].items[t.idx].label;
+}
+
+/* ---------- images ---------- */
+const lightsOn = () => state.time === 'evening' || state.time === 'night';
+const imgIdFor = it => (lightsOn() && it.lit) ? it.lit : it.day;
+const srcOf = id => state.lite ? IMG[id].lite : IMG[id].full;
+
+/* Fit the render to the viewer. If filling the viewer would hide more than 18% of the picture, show the whole picture over a blurred copy instead. */
+function layoutLayer(el) {
+  const m = el._meta, W = stage.clientWidth, H = stage.clientHeight, ir = m.w / m.h;
+  let cw, ch; if (W / H > ir) { cw = W; ch = W / ir; } else { ch = H; cw = H * ir; }
+  const contain = 1 - (W * H) / (cw * ch) > 0.18;
+  let w = cw, h = ch;
+  if (contain) { if (W / H > ir) { h = H; w = H * ir; } else { w = W; h = W / ir; } }
+  const x = (W - w) / 2, y = (H - h) / 2;
+  Object.assign(el._plane.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' });
+  el.classList.toggle('contain', contain);
+  el._rect = { x, y, w, h };
+}
+
+function makeLayer(it) {
+  const id = imgIdFor(it), src = srcOf(id);
+  const el = document.createElement('div');
+  el.className = 'layer'; el._meta = IMG[id];
+  const bg = new Image(); bg.className = 'bg'; bg.alt = ''; bg.src = src; el.appendChild(bg);
+  const plane = document.createElement('div'); plane.className = 'plane';
+  const fg = new Image(); fg.alt = it.title; fg.decoding = 'async'; fg.draggable = false; fg.src = src;
+  plane.appendChild(fg); el.appendChild(plane); el._plane = plane;
+  layoutLayer(el);
+  return { el, ready: fg.decode ? fg.decode().catch(() => {}) : Promise.resolve() };
+}
+
+/* ---------- navigation ---------- */
+let busy = false, pending = null;
+async function go(i, o = {}) {
+  const list = items(); if (!list.length) return;
+  i = ((i % list.length) + list.length) % list.length;
+  if (is3D()) {
+    if (i === state.idx && !o.force) return;
+    state.idx = i; gl.flyTo(list[i].id, !!o.force);
+    renderChrome(); return;
+  }
+  if (busy) { pending = [i, o]; return; }
+  if (i === state.idx && !o.force) return;
+  busy = true;
+  const inc = makeLayer(list[i]);
+  await inc.ready;
+  const out = imgwrap.querySelector('.layer.active');
+  const kind = o.mode === 'move' ? 'zoom' : o.mode === 'fade' ? 'fade' : 'slide-' + ((o.dir || 1) > 0 ? 'r' : 'l');
+  const origin = o.origin ? `${o.origin.x}px ${o.origin.y}px` : '50% 50%';
+  inc.el.style.transformOrigin = origin;
+  if (out) out.style.transformOrigin = origin;
+  if (kind !== 'fade') inc.el.classList.add('enter-' + kind);
+  hs.replaceChildren();
+  imgwrap.appendChild(inc.el);
+  void inc.el.offsetWidth;
+  inc.el.classList.remove('enter-' + kind);
+  inc.el.classList.add('active');
+  if (out) { out.classList.remove('active'); if (kind !== 'fade') out.classList.add('leave-' + kind); }
+  state.idx = i;
+  renderChrome();
+  setTimeout(() => {
+    if (out) out.remove();
+    busy = false;
+    if (pending) { const p = pending; pending = null; go(...p); }
+  }, reduce ? 30 : 650);
+}
+
+function renderChrome() {
+  const list = items(), it = list[state.idx];
+  $('#views-label').textContent = it.title;
+  $('#view-chip').textContent = it.title;
+  $('#views-count').textContent = `${state.idx + 1}/${list.length}`;
+  $('#next-label').textContent = stopLabel(nextStop());
+  $('#prev').hidden = $('#next').hidden = list.length < 2;
+  if (is3D()) { hs.replaceChildren(); refreshPins(); } else renderHotspots();
+}
+
+/* ---------- 3D waypoints ---------- */
+const pinsBox = $('#pins');
+const pinEls = {};
+function buildPins() {
+  if (!gl || pinEls.built) return;
+  pinEls.built = true;
+  Object.entries(gl.views).forEach(([id, label]) => {
+    const wrap = document.createElement('div'); wrap.className = 'pin3 off';
+    const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-label', 'Move to ' + label);
+    b.innerHTML = `<span class="ring"></span><span class="dot"></span><span class="lab">${label}</span>`;
+    b.addEventListener('click', e => { e.stopPropagation(); const t = ROOMS.exterior.items.findIndex(x => x.id === id); if (t >= 0) go(t, { mode: 'move' }); });
+    wrap.appendChild(b); pinsBox.appendChild(wrap); pinEls[id] = wrap;
+  });
+}
+let lastPins = [];
+function updatePins3D(pins, W, H) {
+  lastPins = pins;
+  if (!is3D()) return;
+  const cur = items()[state.idx] && items()[state.idx].id;
+  pins.forEach(p => {
+    const el = pinEls[p.id]; if (!el) return;
+    const show = p.visible && p.id !== cur && p.x > 20 && p.x < W - 20 && p.y > 88 && p.y < H - 150;
+    el.classList.toggle('off', !show);
+    if (show) { el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; el.classList.toggle('occ', p.occluded); }
+  });
+}
+function refreshPins() { if (lastPins.length) updatePins3D(lastPins, stage.clientWidth, stage.clientHeight); }
+
+/* ---------- viewer mode: 3D model or the artist's renders ---------- */
+function ensureGL() {
+  if (gl || !window.Lujo3D) return gl;
+  gl = window.Lujo3D.create($('#gl'), { lite: state.lite, onFrame: updatePins3D, scrollGuard: EMBED,
+    onUserMove: () => { $('#toast').classList.remove('show'); },
+    onScrollGuard: () => toast('Click the model, then scroll to zoom. Or hold Ctrl and scroll.') });
+  if (!gl) { state.mode = 'renders'; return null; }
+  buildPins();
+  return gl;
+}
+function showMode() {
+  const three = state.room === 'exterior' && state.mode === 'three' && !!gl;
+  stage.dataset.mode = three ? 'three' : 'renders';
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+  if (gl) { if (three) gl.start(); else gl.stop(); }
+  Object.keys(pinEls).forEach(k => { if (k !== 'built') pinEls[k].classList.toggle('off', true); });
+}
+function setMode(m) {
+  if (m === state.mode) return;
+  if (m === 'three' && !ensureGL()) { toast('3D is not available on this device'); return; }
+  state.mode = m; closePop();
+  imgwrap.querySelectorAll('.layer').forEach(l => l.remove()); hs.replaceChildren();
+  busy = false; pending = null;
+  showMode(); applyLook();
+  go(state.idx, { force: true, mode: 'fade' });
+  if (m === 'three') toast('Drag to look around, pinch or scroll to zoom');
+}
+$('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+new IntersectionObserver(es => { if (gl && is3D()) { es[0].isIntersecting ? gl.start() : gl.stop(); } }, { threshold: 0.05 }).observe(stage);
+
+function renderHotspots() {
+  hs.replaceChildren();
+  const it = items()[state.idx];
+  if (!it || !it.hot) return;
+  it.hot.forEach(h => {
+    const t = items().findIndex(x => x.id === h.to);
+    if (t < 0) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'hotspot';
+    b.dataset.x = h.x; b.dataset.y = h.y;
+    b.setAttribute('aria-label', 'Move to ' + items()[t].title);
+    b.innerHTML = `<span class="ring"></span><span class="dot"></span><span class="tip">${items()[t].label}</span>`;
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      go(t, { mode: 'move', origin: b._px || { x: stage.clientWidth / 2, y: stage.clientHeight / 2 } });
+    });
+    hs.appendChild(b);
+  });
+  placePins();
+}
+
+/* pins live in picture coordinates, so they stay on the building; they are kept clear of the top and bottom controls */
+function placePins() {
+  const act = imgwrap.querySelector('.layer:last-child');
+  if (!act || !act._rect) return;
+  const r = act._rect, W = stage.clientWidth, H = stage.clientHeight;
+  hs.querySelectorAll('.hotspot').forEach(b => {
+    let x = r.x + (+b.dataset.x) / 100 * r.w, y = r.y + (+b.dataset.y) / 100 * r.h;
+    x = Math.min(W - 30, Math.max(30, x)); y = Math.min(H - 150, Math.max(92, y));
+    b.style.left = x + 'px'; b.style.top = y + 'px';
+    b.classList.toggle('r', x > W * 0.68); b.classList.toggle('l', x < W * 0.32);
+    b._px = { x, y };
+  });
+}
+new ResizeObserver(() => { imgwrap.querySelectorAll('.layer').forEach(layoutLayer); placePins(); if (rainOn) sizeRain(); }).observe(stage);
+
+/* ---------- spaces ---------- */
+function renderRooms() {
+  const box = $('#rooms'); box.replaceChildren();
+  Object.entries(ROOMS).forEach(([key, r]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'room glass'; b.dataset.room = key;
+    b.setAttribute('aria-pressed', String(key === state.room));
+    b.innerHTML = icon(r.icon) + `<span>${r.label}</span>`;
+    b.addEventListener('click', () => setRoom(key));
+    box.appendChild(b);
+  });
+}
+
+function setRoom(key, idx = 0, mode = 'fade') {
+  if (key === state.room && mode === 'fade') return;
+  state.room = key; state.idx = idx;
+  document.querySelectorAll('#rooms .room').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.room === key)));
+  const empty = !roomUsable(key);
+  $('#soon').hidden = !empty;
+  $('#soon-title').textContent = empty ? room().label + ': coming soon' : '';
+  hs.replaceChildren();
+  closePop();
+  showMode();
+  applyLook();
+  if (empty) {
+    imgwrap.replaceChildren();
+    $('#views-label').textContent = room().label; $('#views-count').textContent = '0/0';
+    $('#prev').hidden = $('#next').hidden = true;
+    updateLite(); return;
+  }
+  busy = false; pending = null;
+  imgwrap.querySelectorAll('.layer').forEach(l => l.remove());
+  go(idx, { force: true, mode });
+  updateLite();
+}
+
+/* explore sheet */
+let cat = 'all';
+function openSheet() {
+  closePop(); sheet.hidden = false; renderCats(); renderSpaces();
+  $('#space-search').value = ''; setTimeout(() => $('#space-search').focus({ preventScroll: true }), 50);
+}
+function closeSheet() { sheet.hidden = true; }
+function renderCats() {
+  const box = $('#cats'); box.replaceChildren();
+  [['all', 'All spaces'], ...Object.entries(ROOMS).map(([k, r]) => [k, r.label])].forEach(([k, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat'; b.textContent = label;
+    b.setAttribute('aria-pressed', String(cat === k));
+    b.addEventListener('click', () => { cat = k; renderCats(); renderSpaces(); });
+    box.appendChild(b);
+  });
+}
+function renderSpaces() {
+  const q = $('#space-search').value.trim().toLowerCase(), box = $('#spaces'); box.replaceChildren();
+  let n = 0;
+  Object.entries(ROOMS).forEach(([k, r]) => {
+    if (cat !== 'all' && cat !== k) return;
+    r.items.forEach((it, i) => {
+      if (k !== 'exterior' && !INTERIORS_READY) return;
+      if (q && !(it.title + ' ' + it.label + ' ' + r.label).toLowerCase().includes(q)) return;
+      n++;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'space';
+      b.setAttribute('aria-current', String(k === state.room && i === state.idx));
+      const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = IMG[it.day].lite;
+      const t = document.createElement('div'); t.innerHTML = `<b></b><small></small>`; t.firstChild.textContent = it.title; t.lastChild.textContent = r.label;
+      b.append(im, t); b.insertAdjacentHTML('beforeend', icon('chev'));
+      b.addEventListener('click', () => { closeSheet(); jumpTo(k, i); });
+      box.appendChild(b);
+    });
+  });
+  if (!n) box.innerHTML = '<div class="empty">No spaces match that search.</div>';
+}
+function jumpTo(k, i) {
+  if (k === state.room) go(i, { mode: 'move', dir: i > state.idx ? 1 : -1 });
+  else setRoom(k, i, 'move');
+}
+$('#open-sheet').addEventListener('click', openSheet);
+$('#close-sheet').addEventListener('click', closeSheet);
+$('#space-search').addEventListener('input', renderSpaces);
+
+/* ---------- toolbar and popovers ---------- */
+const TOOLS = { time: $('#tool-time'), weather: $('#tool-weather'), lite: $('#tool-lite'), info: $('#tool-info') };
+function renderTools() {
+  TOOLS.time.innerHTML = icon(TIMES.find(t => t.id === state.time).icon);
+  const ext = room().scope === 'ext';
+  TOOLS.weather.innerHTML = icon(ext && state.weather === 'rainy' ? 'rain' : 'cloudsun');
+  TOOLS.lite.innerHTML = icon('lite'); TOOLS.lite.setAttribute('aria-pressed', String(state.lite));
+  TOOLS.info.innerHTML = icon('info');
+  Object.entries(TOOLS).forEach(([k, b]) => b.setAttribute('aria-expanded', String(state.pop === k)));
+}
+const noteHtml = `<div class="pnote">${icon('info')}<span>${NOTE}</span></div>`;
+
+function popContent(kind) {
+  if (kind === 'time') return `<h4>Time of day</h4>` + TIMES.map(t => `<button class="prow" type="button" data-time="${t.id}" aria-pressed="${state.time === t.id}">${icon(t.icon)}${t.label}</button>`).join('') + noteHtml;
+  if (kind === 'weather') {
+    const ext = room().scope === 'ext';
+    return `<h4>Weather</h4>` + WEATHERS.map(w => `<button class="prow" type="button" data-weather="${w.id}" aria-pressed="${ext && state.weather === w.id}" ${ext ? '' : 'disabled'}>${icon(w.icon)}${w.label}</button>`).join('')
+      + (ext ? '' : '<p class="psub">Weather applies to the exterior views.</p>') + noteHtml;
+  }
+  if (kind === 'lite') {
+    const full = bytesFor('full'), lite = bytesFor('lite');
+    return `<h4>Connection</h4><div class="literow"><b>Lite mode</b><button class="switch" type="button" role="switch" aria-checked="${state.lite}" aria-label="Lite mode" data-lite></button></div>`
+      + `<p class="psub">${state.lite ? `On${state.slow ? ' (slow connection detected)' : ''}. This space loads about ${fmt(lite)} instead of ${fmt(full)}.` : `Loads smaller images on slow connections. This space is about ${fmt(full)}, or ${fmt(lite)} in lite mode.`}</p>`;
+  }
+  const three = is3D();
+  return `<h4>About this viewer</h4><p class="psub" style="margin-top:0">${three ? 'This is a simplified 3D model built from the artist\'s renders, so details differ from the final building. ' : ''}These are artist's impressions. Finishes, landscaping and surroundings may differ on completion.</p>`
+    + `<p class="psub">${three ? 'Drag to look around, pinch or scroll to zoom, tap a white dot to fly there, or press the white button for the next stop.' : 'Swipe or use the arrows to change view, tap a white dot to move there, or press the white button for the next stop.'}</p>` + noteHtml
+    + (three && !EMBED ? `<h4 style="margin-top:14px">Your own 3D file</h4><p class="psub" style="margin-top:0">Load the architect's .glb to replace the simplified model.</p><div class="loadrow"><button class="minibtn" type="button" data-load>Load .glb</button>${gl && gl.hasLoaded() ? '<button class="minibtn" type="button" data-rot>Rotate 90°</button><button class="minibtn" type="button" data-unload>Use simplified</button>' : ''}</div>` : '');
+}
+function openPop(kind) {
+  if (state.pop === kind) return closePop();
+  closeSheet(); state.pop = kind; pop.innerHTML = popContent(kind); pop.hidden = false; renderTools();
+}
+function closePop() { state.pop = null; pop.hidden = true; renderTools(); }
+Object.entries(TOOLS).forEach(([k, b]) => b.addEventListener('click', e => { e.stopPropagation(); openPop(k); }));
+pop.addEventListener('click', e => {
+  const t = e.target.closest('.prow[data-time]'), w = e.target.closest('.prow[data-weather]'), l = e.target.closest('[data-lite]');
+  if (e.target.closest('[data-load]')) { $('#glb-file').click(); return; }
+  if (e.target.closest('[data-rot]')) { gl.rotateLoaded(); return; }
+  if (e.target.closest('[data-unload]')) { gl.resetModel(); pop.innerHTML = popContent('info'); return; }
+  if (t) setTime(t.dataset.time);
+  if (w && !w.disabled) setWeather(w.dataset.weather);
+  if (l) { state.slow = false; setLite(!state.lite); }
+});
+document.addEventListener('pointerdown', e => { if (state.pop && !(e.target.closest && e.target.closest('#pop,.tools'))) closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); closeSheet(); } });
+
+function setTime(id) {
+  const litBefore = lightsOn(); state.time = id;
+  applyLook(); pop.innerHTML = popContent('time');
+  const it = items()[state.idx];
+  if (it && it.lit && litBefore !== lightsOn()) go(state.idx, { force: true, mode: 'fade' });
+}
+function setWeather(id) {
+  state.weather = id; applyLook(); pop.innerHTML = popContent('weather');
+  if (id === 'rainy' && !reduce) toast('Tap the ground to make ripples');
+}
+
+function applyLook() {
+  const scope = room().scope, w = scope === 'ext' ? state.weather : 'sunny';
+  stage.dataset.scope = scope; stage.dataset.time = state.time; stage.dataset.weather = w;
+  renderTools();
+  if (gl) gl.setLook(state.time, state.weather);
+  setRain(w === 'rainy' && !is3D());
+}
+
+let toastT = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ---------- rain and ripples, drawn on a canvas over the images ---------- */
+const rainCv = $('#rain'), rctx = rainCv.getContext('2d');
+let drops = [], ripples = [], rainOn = false, raf = 0;
+function sizeRain() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = stage.clientWidth, h = stage.clientHeight;
+  rainCv.width = w * dpr; rainCv.height = h * dpr; rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drops = Array.from({ length: Math.round((w * h) / 4800) }, () => newDrop(w, h, true));
+}
+function newDrop(w, h, anywhere) {
+  return { x: Math.random() * (w + 80) - 40, y: anywhere ? Math.random() * h : -20 - Math.random() * 60, l: 10 + Math.random() * 16, v: 11 + Math.random() * 9 };
+}
+function frame(now) {
+  raf = 0;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  rctx.clearRect(0, 0, w, h);
+  if (!rainOn) return;
+  rctx.strokeStyle = 'rgba(205,222,245,.5)'; rctx.lineWidth = 1.1; rctx.beginPath();
+  for (const d of drops) {
+    rctx.moveTo(d.x, d.y); rctx.lineTo(d.x - d.l * 0.22, d.y + d.l);
+    d.x -= d.v * 0.22; d.y += d.v;
+    if (d.y > h) Object.assign(d, newDrop(w, h, false));
+  }
+  rctx.stroke();
+  ripples = ripples.filter(r => now - r.t < 1100);
+  for (const r of ripples) {
+    const p = (now - r.t) / 1100;
+    rctx.strokeStyle = `rgba(225,238,255,${0.7 * (1 - p)})`; rctx.lineWidth = 1.6;
+    rctx.beginPath(); rctx.ellipse(r.x, r.y, 10 + p * 46, (10 + p * 46) * 0.34, 0, 0, Math.PI * 2); rctx.stroke();
+    if (p > 0.18) { rctx.beginPath(); rctx.ellipse(r.x, r.y, (10 + p * 46) * 0.6, (10 + p * 46) * 0.2, 0, 0, Math.PI * 2); rctx.stroke(); }
+  }
+  raf = requestAnimationFrame(frame);
+}
+function setRain(on) {
+  rainOn = on && !reduce;
+  if (rainOn) { sizeRain(); if (!raf) raf = requestAnimationFrame(frame); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && rainOn && !raf) raf = requestAnimationFrame(frame); });
+
+/* ---------- lite mode ---------- */
+function bytesFor(mode) {
+  const ids = new Set();
+  items().forEach(it => { ids.add(it.day); if (it.lit) ids.add(it.lit); });
+  let n = 0; ids.forEach(id => { n += IMG[id][mode === 'lite' ? 'lb' : 'fb']; });
+  return n;
+}
+const fmt = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+function updateLite() {
+  $('#lite-badge').hidden = !state.lite;
+  renderTools();
+  if (state.pop === 'lite') pop.innerHTML = popContent('lite');
+}
+function setLite(on) {
+  state.lite = on; updateLite();
+  if (gl) gl.setLite(on);
+  if (items().length && roomUsable(state.room)) go(state.idx, { force: true, mode: 'fade' });
+}
+const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+if (conn && (conn.saveData || /(^|-)2g$|3g/.test(conn.effectiveType || ''))) { state.slow = true; state.lite = true; }
+if (new URLSearchParams(location.search).get('lite') === '1') state.lite = true;
+
+/* ---------- swipe, keys, buttons ---------- */
+let sx = 0, sy = 0, dragging = false;
+stage.addEventListener('pointerdown', e => {
+  if (is3D() || e.target.closest('.hotspot,.nav,.top,.bottom,.pop,.sheet,.modes,.pin3')) return;
+  dragging = true; sx = e.clientX; sy = e.clientY;
+});
+stage.addEventListener('pointerup', e => {
+  if (!dragging) return; dragging = false;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) { go(state.idx + (dx < 0 ? 1 : -1), { dir: dx < 0 ? 1 : -1 }); return; }
+  if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && stage.dataset.weather === 'rainy') {
+    const r = stage.getBoundingClientRect(), y = e.clientY - r.top;
+    if (y > r.height * 0.5 && y < r.height - 140) ripples.push({ x: e.clientX - r.left, y, t: performance.now() });
+  }
+});
+stage.addEventListener('pointercancel', () => { dragging = false; });
+stage.addEventListener('keydown', e => {
+  if (e.target !== stage) return;
+  if (e.key === 'ArrowRight') { go(state.idx + 1, { dir: 1 }); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { go(state.idx - 1, { dir: -1 }); e.preventDefault(); }
+});
+$('#prev').addEventListener('click', () => go(state.idx - 1, { dir: -1 }));
+$('#next').addEventListener('click', () => go(state.idx + 1, { dir: 1 }));
+$('#next-stop').addEventListener('click', () => { const n = nextStop(); jumpTo(n.room, n.idx); });
+$('#reset').addEventListener('click', () => { closePop(); if (state.room !== 'exterior') setRoom('exterior', 0, 'move'); else go(0, { mode: 'move' }); });
+
+$('#glb-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !gl) return;
+  toast('Loading ' + f.name + '…');
+  try { await gl.loadGLB(f); toast('Model loaded'); pop.innerHTML = popContent('info'); } catch (err) { toast('Could not read that file'); }
+});
+
+/* ---------- boot ---------- */
+renderRooms();
+ensureGL();
+showMode();
+applyLook();
+updateLite();
+go(0, { force: true, mode: 'fade' });
+setTimeout(() => toast(is3D() ? 'Drag to look around, pinch or scroll to zoom' : matchMedia('(hover:none)').matches ? 'Swipe, or tap a white dot to move' : 'Click a white dot to move, or use the arrows'), 900);
+})();
+</script>
+</body>
+</html>

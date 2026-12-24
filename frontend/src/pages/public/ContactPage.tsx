@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSendContactMessageMutation } from '../../features/contact/contactApi';
 import { useGetContentQuery } from '../../features/content/contentApi';
 import { PAGE_CONTENT } from '../../features/content/pageContentConfig';
@@ -22,6 +23,8 @@ const OFFICES = [
 const SUBJECTS = [
   'General Enquiry',
   'Property Search Help',
+  'Project Enquiry',
+  'Site Visit Request',
   'Listing Support',
   'Agent Partnership',
   'Report an Issue',
@@ -61,8 +64,11 @@ export const ContactPage = () => {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [subject, setSubject] = useState(SUBJECTS[0]);
-  const [message, setMessage] = useState('');
+  /* a link from a project page can pre-fill the subject and the message */
+  const [params] = useSearchParams();
+  const presetSubject = params.get('subject') ?? '';
+  const [subject, setSubject] = useState(SUBJECTS.includes(presetSubject) ? presetSubject : SUBJECTS[0]);
+  const [message, setMessage] = useState((params.get('message') ?? '').slice(0, 500));
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
 

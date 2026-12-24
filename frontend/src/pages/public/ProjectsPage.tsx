@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Building2 } from 'lucide-react';
+import { Search, Building2, Box } from 'lucide-react';
 import { useGetProjectsQuery } from '../../features/projects/projectsApi';
 import { formatCompactPrice, formatPrice } from '../../utils/format';
 import { formatPriceRange, listedUnitTypes, priceBounds } from '../../utils/projectPricing';
 import { getImageUrl } from '../../utils/imageUrl';
+import { getExplore3D } from '../../features/projects/explore3d';
 import { useGetContentQuery } from '../../features/content/contentApi';
 import { PAGE_CONTENT } from '../../features/content/pageContentConfig';
 
@@ -173,6 +174,11 @@ export const ProjectsPage = () => {
                   <div className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold border ${STATUS_STYLES[project.status] ?? 'bg-surface text-muted border-border'}`}>
                     {STATUS_LABELS[project.status] ?? project.status}
                   </div>
+                  {getExplore3D(project) && (
+                    <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-navy/80 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
+                      <Box size={11} /> Explore in 3D
+                    </div>
+                  )}
                   {priceBounds(project).from && (
                     <div className="absolute bottom-3 right-3 rounded-full bg-white/95 backdrop-blur px-3 py-1.5 shadow-md">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-muted mr-1.5">From</span>
