@@ -45,6 +45,8 @@ main.wrap{padding-top:10px}
 @media (pointer:coarse){.stage[data-mode=three]{touch-action:pan-y}}
 .stage[data-mode=three]:active{cursor:grabbing}
 .stage[data-mode=three] .gl{display:block}
+.stage[data-mode=photo] .gl{display:block;filter:var(--f-time) var(--f-weather);transition:filter .7s ease}
+.stage[data-mode=photo] .imgwrap{display:none}
 .stage[data-mode=three] .imgwrap,.stage[data-mode=three] .tint,.stage[data-mode=three] .rain,.stage[data-mode=three] .hotspots{display:none}
 .imgwrap{position:absolute;inset:0;filter:var(--f-time) var(--f-weather);transition:filter .7s ease}
 .layer{position:absolute;inset:0;opacity:0;overflow:hidden;transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
@@ -328,8 +330,8 @@ body.embed .stage{height:100dvh;border-radius:0;box-shadow:none;max-width:none}
     </div>
 
  <div class="modes glass" id="modes" role="group" aria-label="Viewer mode">
-      <button type="button" data-mode="three" aria-pressed="true">3D model</button>
-      <button type="button" data-mode="renders" aria-pressed="false">Renders</button>
+      <button type="button" data-mode="renders" aria-pressed="true">Renders</button>
+      <button type="button" data-mode="three" aria-pressed="false">3D model</button>
     </div>
 
     <button class="nav prev" id="prev" type="button" aria-label="Previous view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -383,13 +385,13 @@ body.embed .stage{height:100dvh;border-radius:0;box-shadow:none;max-width:none}
 
 
 <input type="file" id="glb-file" accept=".glb,.gltf,model/gltf-binary" hidden>
-<script src="model.js?v=8b680bc5"></script>
+<script src="model.js?v=84bb2f7d"></script>
 <script>
 (() => {
 'use strict';
 
 /* ---------- images (built by src/build.py) ---------- */
-const IMG = {"ext_aerial":{"w":960,"h":960,"fb":208730,"lb":51788,"full":"img/full/ext_aerial.jpg?v=b5b6b653","lite":"img/lite/ext_aerial.jpg?v=0abf6936"},"ext_balcony_day":{"w":816,"h":960,"fb":98558,"lb":28334,"full":"img/full/ext_balcony_day.jpg?v=855960fc","lite":"img/lite/ext_balcony_day.jpg?v=c059a67b"},"ext_balcony_lit":{"w":816,"h":960,"fb":99067,"lb":28565,"full":"img/full/ext_balcony_lit.jpg?v=425a18b4","lite":"img/lite/ext_balcony_lit.jpg?v=afce9534"},"ext_entrance_day":{"w":983,"h":1080,"fb":154651,"lb":34687,"full":"img/full/ext_entrance_day.jpg?v=c07fe432","lite":"img/lite/ext_entrance_day.jpg?v=8c14d6b8"},"ext_entrance_lit":{"w":986,"h":1080,"fb":156358,"lb":35308,"full":"img/full/ext_entrance_lit.jpg?v=86f35231","lite":"img/lite/ext_entrance_lit.jpg?v=c232cdc4"},"ext_front_day":{"w":1050,"h":1050,"fb":193224,"lb":42357,"full":"img/full/ext_front_day.jpg?v=aaa5c294","lite":"img/lite/ext_front_day.jpg?v=147b2ced"},"ext_front_lit":{"w":1050,"h":1050,"fb":194027,"lb":42737,"full":"img/full/ext_front_lit.jpg?v=431e6f44","lite":"img/lite/ext_front_lit.jpg?v=a5359229"},"ext_parking":{"w":960,"h":960,"fb":117513,"lb":33077,"full":"img/full/ext_parking.jpg?v=0bb05071","lite":"img/lite/ext_parking.jpg?v=83c8e716"},"ext_street":{"w":1050,"h":1050,"fb":189917,"lb":42818,"full":"img/full/ext_street.jpg?v=f06d8f69","lite":"img/lite/ext_street.jpg?v=f02c96f0"},"int_bedroom_dark":{"w":800,"h":599,"fb":45703,"lb":16335,"full":"img/full/int_bedroom_dark.jpg?v=f0b7ba48","lite":"img/lite/int_bedroom_dark.jpg?v=25a955f6"},"int_bedroom_warm":{"w":1100,"h":859,"fb":108963,"lb":23839,"full":"img/full/int_bedroom_warm.jpg?v=ff0aece9","lite":"img/lite/int_bedroom_warm.jpg?v=39109520"},"int_dining":{"w":800,"h":598,"fb":46854,"lb":17484,"full":"img/full/int_dining.jpg?v=1f6dd728","lite":"img/lite/int_dining.jpg?v=0a5028e2"},"int_kitchen":{"w":650,"h":720,"fb":54259,"lb":25847,"full":"img/full/int_kitchen.jpg?v=b5bbca0f","lite":"img/lite/int_kitchen.jpg?v=3d15c296"},"int_living_day":{"w":1100,"h":858,"fb":114784,"lb":23226,"full":"img/full/int_living_day.jpg?v=f2f80908","lite":"img/lite/int_living_day.jpg?v=cae91aae"},"int_living_evening":{"w":1100,"h":858,"fb":118520,"lb":24685,"full":"img/full/int_living_evening.jpg?v=8bf91ab0","lite":"img/lite/int_living_evening.jpg?v=5f73136f"},"int_living_green":{"w":1100,"h":847,"fb":80688,"lb":20803,"full":"img/full/int_living_green.jpg?v=74e8d91f","lite":"img/lite/int_living_green.jpg?v=6144097b"},"int_living_night":{"w":1100,"h":847,"fb":110063,"lb":23563,"full":"img/full/int_living_night.jpg?v=3771bc3d","lite":"img/lite/int_living_night.jpg?v=085e7a4d"}};
+const IMG = {"ext_aerial":{"w":960,"h":960,"fb":208730,"lb":51788,"full":"img/full/ext_aerial.jpg?v=b5b6b653","lite":"img/lite/ext_aerial.jpg?v=0abf6936","depth":"img/depth/ext_aerial.png?v=653a4f56"},"ext_balcony_day":{"w":816,"h":960,"fb":98558,"lb":28334,"full":"img/full/ext_balcony_day.jpg?v=855960fc","lite":"img/lite/ext_balcony_day.jpg?v=c059a67b","depth":"img/depth/ext_balcony_day.png?v=37a70ab7"},"ext_balcony_lit":{"w":816,"h":960,"fb":99067,"lb":28565,"full":"img/full/ext_balcony_lit.jpg?v=425a18b4","lite":"img/lite/ext_balcony_lit.jpg?v=afce9534","depth":"img/depth/ext_balcony_lit.png?v=b49b1ef7"},"ext_entrance_day":{"w":983,"h":1080,"fb":154651,"lb":34687,"full":"img/full/ext_entrance_day.jpg?v=c07fe432","lite":"img/lite/ext_entrance_day.jpg?v=8c14d6b8","depth":"img/depth/ext_entrance_day.png?v=54d8d3c8"},"ext_entrance_lit":{"w":986,"h":1080,"fb":156358,"lb":35308,"full":"img/full/ext_entrance_lit.jpg?v=86f35231","lite":"img/lite/ext_entrance_lit.jpg?v=c232cdc4","depth":"img/depth/ext_entrance_lit.png?v=f9ac3f6c"},"ext_front_day":{"w":1050,"h":1050,"fb":193224,"lb":42357,"full":"img/full/ext_front_day.jpg?v=aaa5c294","lite":"img/lite/ext_front_day.jpg?v=147b2ced","depth":"img/depth/ext_front_day.png?v=9eb0dc2a"},"ext_front_lit":{"w":1050,"h":1050,"fb":194027,"lb":42737,"full":"img/full/ext_front_lit.jpg?v=431e6f44","lite":"img/lite/ext_front_lit.jpg?v=a5359229","depth":"img/depth/ext_front_lit.png?v=2a77ba93"},"ext_parking":{"w":960,"h":960,"fb":117513,"lb":33077,"full":"img/full/ext_parking.jpg?v=0bb05071","lite":"img/lite/ext_parking.jpg?v=83c8e716","depth":"img/depth/ext_parking.png?v=1cee6f1e"},"ext_street":{"w":1050,"h":1050,"fb":189917,"lb":42818,"full":"img/full/ext_street.jpg?v=f06d8f69","lite":"img/lite/ext_street.jpg?v=f02c96f0","depth":"img/depth/ext_street.png?v=f9f61158"},"int_bedroom_dark":{"w":800,"h":599,"fb":45703,"lb":16335,"full":"img/full/int_bedroom_dark.jpg?v=f0b7ba48","lite":"img/lite/int_bedroom_dark.jpg?v=25a955f6","depth":"img/depth/int_bedroom_dark.png?v=98f7595d"},"int_bedroom_warm":{"w":1100,"h":859,"fb":108963,"lb":23839,"full":"img/full/int_bedroom_warm.jpg?v=ff0aece9","lite":"img/lite/int_bedroom_warm.jpg?v=39109520","depth":"img/depth/int_bedroom_warm.png?v=342cf94d"},"int_dining":{"w":800,"h":598,"fb":46854,"lb":17484,"full":"img/full/int_dining.jpg?v=1f6dd728","lite":"img/lite/int_dining.jpg?v=0a5028e2","depth":"img/depth/int_dining.png?v=7119958d"},"int_kitchen":{"w":650,"h":720,"fb":54259,"lb":25847,"full":"img/full/int_kitchen.jpg?v=b5bbca0f","lite":"img/lite/int_kitchen.jpg?v=3d15c296","depth":"img/depth/int_kitchen.png?v=0f4d16ca"},"int_living_day":{"w":1100,"h":858,"fb":114784,"lb":23226,"full":"img/full/int_living_day.jpg?v=f2f80908","lite":"img/lite/int_living_day.jpg?v=cae91aae","depth":"img/depth/int_living_day.png?v=3b38905b"},"int_living_evening":{"w":1100,"h":858,"fb":118520,"lb":24685,"full":"img/full/int_living_evening.jpg?v=8bf91ab0","lite":"img/lite/int_living_evening.jpg?v=5f73136f","depth":"img/depth/int_living_evening.png?v=bee8f898"},"int_living_green":{"w":1100,"h":847,"fb":80688,"lb":20803,"full":"img/full/int_living_green.jpg?v=74e8d91f","lite":"img/lite/int_living_green.jpg?v=6144097b","depth":"img/depth/int_living_green.png?v=f0b680d1"},"int_living_night":{"w":1100,"h":847,"fb":110063,"lb":23563,"full":"img/full/int_living_night.jpg?v=3771bc3d","lite":"img/lite/int_living_night.jpg?v=085e7a4d","depth":"img/depth/int_living_night.png?v=941ab091"}};
 
 /* Set to false to show "Coming soon" for the interior spaces instead of the interior renders. */
 const INTERIORS_READY = true;
@@ -461,11 +463,16 @@ const ICONS = {
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /* ---------- state ---------- */
-const state = { room: 'exterior', idx: 0, time: 'afternoon', weather: 'sunny', lite: false, pop: null, slow: false, mode: 'three' };
+const state = { room: 'exterior', idx: 0, time: 'afternoon', weather: 'sunny', lite: false, pop: null, slow: false, mode: 'renders', flat: false };
 let gl = null;                       /* the 3D viewer, created on first use */
 const is3D = () => state.room === 'exterior' && state.mode === 'three' && !!gl;
+/* three: the free 3D model. photo: your renders with depth. renders: flat pictures, if WebGL is missing */
+const curMode = () => (is3D() ? 'three' : gl && !state.flat ? 'photo' : 'renders');
+let photoToken = 0, photoShown = false, tiltAsked = false, lookHinted = false;
+const depthOf = (id) => IMG[id].depth;
 
 const $ = (s, r = document) => r.querySelector(s);
+const coarsePointer = matchMedia('(pointer: coarse)').matches;
 const stage = $('#stage'), imgwrap = $('#imgwrap'), hs = $('#hotspots'), pop = $('#pop'), sheet = $('#sheet');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const room = () => ROOMS[state.room];
@@ -521,6 +528,19 @@ async function go(i, o = {}) {
     state.idx = i; gl.flyTo(list[i].id, !!o.force);
     renderChrome(); return;
   }
+  if (curMode() === 'photo') {
+    if (i === state.idx && !o.force && photoShown) return;
+    const it = list[i], id = imgIdFor(it), token = ++photoToken;
+    const kind = o.mode === 'move' ? 'zoom' : o.mode === 'fade' ? 'fade' : 'slide-' + ((o.dir || 1) > 0 ? 'r' : 'l');
+    state.idx = i; hs.replaceChildren(); renderChrome(true);
+    try { await gl.showPhoto(srcOf(id), depthOf(id), { kind }); }
+    catch (err) { state.flat = true; showMode(); return go(i, { ...o, force: true, mode: 'fade' }); }
+    if (token !== photoToken) return;
+    photoShown = true; renderHotspots();
+    if (coarsePointer && !tiltAsked && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') { tiltAsked = true; gl.requestTilt(); }
+    if (!lookHinted) { lookHinted = true; toast(coarsePointer ? 'Tilt your phone, or swipe, to look around' : 'Move your mouse to look around'); }
+    return;
+  }
   if (busy) { pending = [i, o]; return; }
   if (i === state.idx && !o.force) return;
   busy = true;
@@ -547,14 +567,14 @@ async function go(i, o = {}) {
   }, reduce ? 30 : 650);
 }
 
-function renderChrome() {
+function renderChrome(skipPins) {
   const list = items(), it = list[state.idx];
   $('#views-label').textContent = it.title;
   $('#view-chip').textContent = it.title;
   $('#views-count').textContent = `${state.idx + 1}/${list.length}`;
   $('#next-label').textContent = stopLabel(nextStop());
   $('#prev').hidden = $('#next').hidden = list.length < 2;
-  if (is3D()) { hs.replaceChildren(); refreshPins(); } else renderHotspots();
+  if (is3D()) { hs.replaceChildren(); refreshPins(); } else if (!skipPins) renderHotspots();
 }
 
 /* ---------- 3D waypoints ---------- */
@@ -597,10 +617,15 @@ function ensureGL() {
   return gl;
 }
 function showMode() {
-  const three = state.room === 'exterior' && state.mode === 'three' && !!gl;
-  stage.dataset.mode = three ? 'three' : 'renders';
+  const m = curMode();
+  stage.dataset.mode = m;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
-  if (gl) { if (three) gl.start(); else gl.stop(); }
+  if (gl) {
+    if (m === 'three') { gl.setMode('model'); gl.start(); }
+    else if (m === 'photo') { gl.setMode('photo'); gl.start(); }
+    else gl.stop();
+  }
+  photoShown = false;
   Object.keys(pinEls).forEach(k => { if (k !== 'built') pinEls[k].classList.toggle('off', true); });
 }
 function setMode(m) {
@@ -614,7 +639,7 @@ function setMode(m) {
   if (m === 'three') toast('Drag to look around, pinch or scroll to zoom');
 }
 $('#modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
-new IntersectionObserver(es => { if (gl && is3D()) { es[0].isIntersecting ? gl.start() : gl.stop(); } }, { threshold: 0.05 }).observe(stage);
+new IntersectionObserver(es => { if (gl && curMode() !== 'renders') { es[0].isIntersecting ? gl.start() : gl.stop(); } }, { threshold: 0.05 }).observe(stage);
 
 function renderHotspots() {
   hs.replaceChildren();
@@ -639,11 +664,14 @@ function renderHotspots() {
 
 /* pins live in picture coordinates, so they stay on the building; they are kept clear of the top and bottom controls */
 function placePins() {
+  const photoView = curMode() === 'photo' && !!gl;
   const act = imgwrap.querySelector('.layer:last-child');
-  if (!act || !act._rect) return;
-  const r = act._rect, W = stage.clientWidth, H = stage.clientHeight;
+  if (!photoView && (!act || !act._rect)) return;
+  const r = photoView ? null : act._rect, W = stage.clientWidth, H = stage.clientHeight;
   hs.querySelectorAll('.hotspot').forEach(b => {
-    let x = r.x + (+b.dataset.x) / 100 * r.w, y = r.y + (+b.dataset.y) / 100 * r.h;
+    let x, y;
+    if (photoView) { const pt = gl.photoPoint(+b.dataset.x, +b.dataset.y); x = pt.x; y = pt.y; }
+    else { x = r.x + (+b.dataset.x) / 100 * r.w; y = r.y + (+b.dataset.y) / 100 * r.h; }
     x = Math.min(W - 30, Math.max(30, x)); y = Math.min(H - 150, Math.max(92, y));
     b.style.left = x + 'px'; b.style.top = y + 'px';
     b.classList.toggle('r', x > W * 0.68); b.classList.toggle('l', x < W * 0.32);
@@ -758,7 +786,7 @@ function popContent(kind) {
   }
   const three = is3D();
   return `<h4>About this viewer</h4><p class="psub" style="margin-top:0">${three ? 'This is a simplified 3D model built from the artist\'s renders, so details differ from the final building. ' : ''}These are artist's impressions. Finishes, landscaping and surroundings may differ on completion.</p>`
-    + `<p class="psub">${three ? 'Drag to look around, pinch or scroll to zoom, tap a white dot to fly there, or press the white button for the next stop.' : 'Swipe or use the arrows to change view, tap a white dot to move there, or press the white button for the next stop.'}</p>` + noteHtml
+    + `<p class="psub">${three ? 'Drag to look around, pinch or scroll to zoom, tap a white dot to fly there, or press the white button for the next stop.' : gl ? 'These renders have real depth: move your mouse or tilt your phone to look around. Swipe or use the arrows to change view, tap a white dot to move there, or press the white button for the next stop.' : 'Swipe or use the arrows to change view, tap a white dot to move there, or press the white button for the next stop.'}</p>` + noteHtml
     + (three && !EMBED ? `<h4 style="margin-top:14px">Your own 3D file</h4><p class="psub" style="margin-top:0">Load the architect's .glb to replace the simplified model.</p><div class="loadrow"><button class="minibtn" type="button" data-load>Load .glb</button>${gl && gl.hasLoaded() ? '<button class="minibtn" type="button" data-rot>Rotate 90°</button><button class="minibtn" type="button" data-unload>Use simplified</button>' : ''}</div>` : '');
 }
 function openPop(kind) {
@@ -872,6 +900,7 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointerup', e => {
   if (!dragging) return; dragging = false;
+  if (coarsePointer && !tiltAsked && gl && curMode() === 'photo') { tiltAsked = true; gl.requestTilt(); }
   const dx = e.clientX - sx, dy = e.clientY - sy;
   if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) { go(state.idx + (dx < 0 ? 1 : -1), { dir: dx < 0 ? 1 : -1 }); return; }
   if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && stage.dataset.weather === 'rainy') {
@@ -903,7 +932,7 @@ showMode();
 applyLook();
 updateLite();
 go(0, { force: true, mode: 'fade' });
-setTimeout(() => toast(is3D() ? 'Drag to look around, pinch or scroll to zoom' : matchMedia('(hover:none)').matches ? 'Swipe, or tap a white dot to move' : 'Click a white dot to move, or use the arrows'), 900);
+setTimeout(() => { if (is3D()) toast('Drag to look around, pinch or scroll to zoom'); else if (!gl) toast(matchMedia('(hover:none)').matches ? 'Swipe, or tap a white dot to move' : 'Click a white dot to move, or use the arrows'); }, 900);
 })();
 </script>
 </body>

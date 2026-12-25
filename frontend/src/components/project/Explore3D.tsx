@@ -98,7 +98,7 @@ export const Explore3D = ({ config, onEnquire, onVisit }: Explore3DProps) => {
               </span>
               <span className="block font-display text-2xl sm:text-4xl text-white mt-2 leading-tight">See {config.title} from every side</span>
               <span className="block text-sm sm:text-base text-white/75 mt-2 leading-relaxed">
-                Drag to look around, fly to the balcony, the entrance or the street corner, switch to evening, night or rain, then step inside the living room, kitchen and master bedroom.
+                Your renders with real depth: move your mouse or tilt your phone to look around. Fly to the balcony, the entrance or the street corner, switch to evening, night or rain, then step inside the living room, kitchen and master bedroom. A free-turning 3D model is one tap away.
               </span>
               <span className="inline-flex items-center gap-2 mt-5 px-6 py-3 rounded-xl bg-white text-navy text-sm font-bold group-hover:bg-cream transition-colors">
                 <Box size={17} /> Start exploring
